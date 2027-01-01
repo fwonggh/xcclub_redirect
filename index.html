@@ -3,235 +3,627 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>线路检测中...</title>
     <style>
         body {
             background-color: #f4f4f4;
             color: #333;
-            font-family: 'Courier New', monospace;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
-            padding: 2em;
-        }
-
-       .bounce-wrapper {
-            margin-bottom: 20px;
+            min-height: 100vh;
             display: flex;
-            justify-content: flex-start;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5em;
+            box-sizing: border-box;
         }
 
-       .bounce-item {
-            width: 20px;
-            height: 20px;
+        .bounce-wrapper {
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .bounce-item {
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
             background-color: #007acc;
             animation: scale-loader 0.6s ease infinite alternate;
             margin: 0 5px;
         }
 
-       .bounce-item:nth-child(2) {
-            animation-delay: 0.2s;
-        }
-
-       .bounce-item:nth-child(3) {
-            animation-delay: 0.4s;
-        }
+        .bounce-item:nth-child(2) { animation-delay: 0.2s; }
+        .bounce-item:nth-child(3) { animation-delay: 0.4s; }
 
         @keyframes scale-loader {
-            0% {
-                transform: scale(1);
-            }
-            100% {
-                transform: scale(0.5);
-            }
+            0% { transform: scale(1); }
+            100% { transform: scale(0.45); }
         }
 
-        #logOutput {
-            padding: 1em;
-            height: 300px;
-            overflow-y: auto;
-            font-size: 13px;
-            color: #000;
-            font-family: 'Courier New', monospace;
+        #status {
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        #fallback {
+            display: none;
+            margin-top: 20px;
+            max-width: 360px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .retry-btn {
+            background: #007acc;
+            color: #fff;
             border: none;
-            border-radius: 0;
-            -webkit-text-size-adjust: 100%;
-            text-size-adjust: 100%;
-            line-height: 1.4;
-            word-wrap: break-word;
-            background: transparent;
-            display: none; /* 初始隐藏日志输出区域 */
+            border-radius: 6px;
+            padding: 10px 24px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 16px;
         }
 
-        #logOutput div {
-            margin-bottom: 5px;
-            line-height: 1.4;
-            white-space: pre-wrap;
-            animation: fadeIn 0.3s ease-in;
+        .link-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
         }
 
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(5px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        .link-list a {
+            display: block;
+            padding: 10px;
+            background: #fff;
+            border-radius: 6px;
+            color: #007acc;
+            text-decoration: none;
+            font-size: 13px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        #inapp-guide {
+            display: none;
+            max-width: 340px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .guide-arrow {
+            position: fixed;
+            top: 14px;
+            right: 20px;
+            color: #007acc;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+
+        .guide-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 24px 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .guide-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 10px;
+            color: #222;
+        }
+
+        .guide-desc {
+            font-size: 14px;
+            color: #555;
+            line-height: 1.7;
+            margin: 0 0 18px;
+        }
+
+        .copy-btn {
+            background: #007acc;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 22px;
+            font-size: 14px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .copy-tip {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #2e7d32;
+            min-height: 18px;
         }
     </style>
 </head>
 
 <body>
-    <div class="bounce-wrapper">
+    <div id="loader" class="bounce-wrapper">
         <div class="bounce-item"></div>
         <div class="bounce-item"></div>
         <div class="bounce-item"></div>
     </div>
+    <div id="status">正在为您选择最快线路...</div>
 
-    <div id="logOutput"></div>
+    <div id="fallback">
+        <button class="retry-btn" id="retryBtn" type="button">重新检测</button>
+        <div class="link-list" id="linkList"></div>
+    </div>
+
+    <div id="inapp-guide">
+        <div class="guide-arrow">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7M17 7H8M17 7V16"/>
+            </svg>
+            <span>点右上角 ···</span>
+        </div>
+        <div class="guide-card">
+            <p class="guide-title">请在手机浏览器中打开</p>
+            <p class="guide-desc" id="guideDesc"></p>
+            <button class="copy-btn" id="copyBtn" type="button">一键复制网址</button>
+            <div class="copy-tip" id="copyTip"></div>
+        </div>
+    </div>
+
     <script>
-        const originalConsoleLog = console.log;
-        const logContainer = document.getElementById('logOutput');
-        console.log = function (...args) {
-            originalConsoleLog.apply(console, args);
-            const message = args.map(arg =>
-                typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
-            ).join(' ');
-            const line = document.createElement('div');
-            line.textContent = message;
-            logContainer.appendChild(line);
-            logContainer.scrollTop = logContainer.scrollHeight;
+        // ============== 备用域名在这里设置 ==============
+        // 1. 同前缀编号域名（自动拼成 https://www.xccl{编号}.xyz）
+        //    已移除被封的 276 和 268；建议留一部分当冷备不写进页面
+        const DOMAIN_IDS = [3, 4];
+
+        // 2. 其他任意命名的备用域名直接填这里（无则保持空数组 []）
+        const EXTRA_URLS = [
+            // 'https://www.example.com',
+        ];
+
+        const RAW_URLS = [
+            ...DOMAIN_IDS.map(id => `https://www.xcclub${id}.xyz`),
+            ...EXTRA_URLS
+        ];
+        // ===============================================
+
+        const CONFIG = {
+            cacheKey: 'last_fast_xccl_url',
+            failCacheKey: 'failed_xccl_urls',
+            failTtlMs: 15 * 60 * 1000,      // 失败域名冷却 15 分钟（对齐优选 15 分钟换 IP 周期）
+
+            probePath: '/ping.css',
+            expectedBody: '.ok{}',
+
+            cacheHeadStartMs: 1500,         // 健康缓存域名单独完成二连检再放开其他域名
+            initialConcurrency: 5,          // 首批并发数
+            expandedConcurrency: 10,        // 扩容后并发数
+            hedgeDelayMs: 1500,             // 1.5s 未命中即扩容，不中止在途请求
+            probeTimeoutMs: 7500,           // 单次探测超时（兼容晚高峰）
+            slowNoticeMs: 4500,             // 超过 4.5s 切换安抚文案
+
+            // 智能自适应二连检：初检 <= 2.5s 时复检防 Reset；慢于 2.5s 直接跳转
+            doubleCheck: true,
+            doubleCheckMaxFirstMs: 2500,
+            recheckDelayMs: 180,
+            recheckTimeoutMs: 2500,
+
+            preservePath: false,            // CF 限制允许路径，直接跳目标根目录
+            preserveQuery: false,
+            debug: false,                   // 测试时改 true
+            dryRun: false                   // 测试时改 true（只显示命中结果不跳转）
         };
 
+        const CANDIDATE_URLS = [...new Set(
+            RAW_URLS
+                .filter(u => typeof u === 'string' && /^https?:\/\//i.test(u))
+                .map(u => u.replace(/\/+$/, ''))
+        )];
+
+        const storage = {
+            get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+            set(key, val) { try { localStorage.setItem(key, val); } catch {} },
+            remove(key) { try { localStorage.removeItem(key); } catch {} }
+        };
+
+        function log(msg, level = 'info') {
+            if (!CONFIG.debug) return;
+            (console[level] || console.log)(msg);
+        }
+
+        function getFailMap() {
+            try {
+                const raw = JSON.parse(storage.get(CONFIG.failCacheKey) || '{}');
+                const now = Date.now();
+                const active = {};
+                for (const [k, ts] of Object.entries(raw)) {
+                    if (now - ts < CONFIG.failTtlMs) active[k] = ts;
+                }
+                return active;
+            } catch {
+                return {};
+            }
+        }
+
+        function markFailed(url) {
+            const map = getFailMap();
+            map[url] = Date.now();
+            storage.set(CONFIG.failCacheKey, JSON.stringify(map));
+        }
+
+        function clearFailed(url) {
+            const map = getFailMap();
+            if (url in map) {
+                delete map[url];
+                storage.set(CONFIG.failCacheKey, JSON.stringify(map));
+            }
+        }
+
         function shuffleArray(arr) {
-            const array = [...arr];
-            for (let i = array.length - 1; i > 0; i--) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
+                [copy[i], copy[j]] = [copy[j], copy[i]];
             }
-            return array;
+            return copy;
         }
 
-        function sleep(ms) {
-            return new Promise(resolve => setTimeout(resolve, ms));
+        function buildOrderedUrls() {
+            const cached = storage.get(CONFIG.cacheKey);
+            const failMap = getFailMap();
+            const healthyPool = [];
+            const cooledPool = [];
+
+            for (const url of CANDIDATE_URLS) {
+                if (url === cached) continue;
+                (failMap[url] ? cooledPool : healthyPool).push(url);
+            }
+
+            const hasValidCached = cached && CANDIDATE_URLS.includes(cached);
+            if (hasValidCached && !failMap[cached]) {
+                log(`[缓存] 优先单探上次可用域名: ${cached}`);
+                return {
+                    urls: [cached, ...shuffleArray(healthyPool), ...shuffleArray(cooledPool)],
+                    hasCached: true
+                };
+            }
+
+            if (hasValidCached) cooledPool.push(cached);
+            return {
+                urls: [...shuffleArray(healthyPool), ...shuffleArray(cooledPool)],
+                hasCached: false
+            };
         }
 
-        async function tryRandomUrl() {
-            const urls = shuffleArray([
-				'https://www.xcclub1.xyz',
-				'https://www.xcclub3.xyz',
-				'https://www.xcclub4.xyz',
-				'https://www.xcclub2.xyz'
-            ]);
-            const maxAttempts = 2;
-            const timeoutMs = 10000;
+        function waitMs(ms, signal) {
+            return new Promise((resolve, reject) => {
+                if (signal && signal.aborted) return reject(new Error('aborted'));
+                const onAbort = () => {
+                    clearTimeout(timer);
+                    reject(new Error('aborted'));
+                };
+                const timer = setTimeout(() => {
+                    if (signal) signal.removeEventListener('abort', onAbort);
+                    resolve();
+                }, ms);
+                if (signal) signal.addEventListener('abort', onAbort, { once: true });
+            });
+        }
 
-            for (const url of urls) {
-                console.log(`尝试小草磁力网址: ${url}`);
-                let isLastAttemptSuccessful = false;
-                let durations = [];
-                let timeoutCount = 0;
+        function probeOnce(url, timeoutMs, signal, stage) {
+            return new Promise((resolve, reject) => {
+                if (signal && signal.aborted) return reject(new Error('aborted'));
 
-                for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-                    try {
-                        const controller = new AbortController();
-                        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-                        const startTime = performance.now();
+                const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                let done = false;
+                const start = performance.now();
 
-                        await fetch(url, {
-                            method: 'HEAD',
-                            mode: 'no-cors',
-                            signal: controller.signal
-                        });
+                const cleanup = () => {
+                    clearTimeout(timer);
+                    if (signal) signal.removeEventListener('abort', onParentAbort);
+                };
 
-                        const endTime = performance.now();
-                        clearTimeout(timeoutId);
+                const fail = (err) => {
+                    if (done) return;
+                    done = true;
+                    cleanup();
+                    log(`[${stage}失败] ${url} (${Math.round(performance.now() - start)}ms) - ${err.message}`, 'warn');
+                    reject(err);
+                };
 
-                        const duration = Math.round(endTime - startTime);
-                        durations.push(duration);
-                        console.log(`第 ${attempt} 次访问成功，用时 ${duration}ms`);
+                const onParentAbort = () => {
+                    if (controller) controller.abort();
+                    fail(new Error('aborted'));
+                };
 
-                        if (attempt === maxAttempts) {
-                            isLastAttemptSuccessful = true;
+                const timer = setTimeout(() => {
+                    if (controller) controller.abort();
+                    fail(new Error('timeout'));
+                }, timeoutMs);
+
+                if (signal) signal.addEventListener('abort', onParentAbort, { once: true });
+
+                const path = CONFIG.probePath.startsWith('/') ? CONFIG.probePath : `/${CONFIG.probePath}`;
+                fetch(`${url}${path}`, {
+                    method: 'GET',
+                    mode: 'cors',
+                    cache: 'no-store',
+                    redirect: 'error',
+                    signal: controller ? controller.signal : undefined
+                })
+                    .then(async res => {
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        if (CONFIG.expectedBody) {
+                            const text = (await res.text()).trim();
+                            if (text !== CONFIG.expectedBody) throw new Error('body mismatch');
                         }
-                    } catch (err) {
-                        const reason = err.name === 'AbortError'? '请求超时' : err.message;
-                        console.log(`第 ${attempt} 次访问失败: ${reason}`);
-                        if (err.name === 'AbortError') timeoutCount++;
-                        if (attempt === maxAttempts) isLastAttemptSuccessful = false;
-                    }
-
-                    await sleep(100);
-                }
-
-                if (timeoutCount === maxAttempts) {
-                    const fullTimeout = document.createElement('div');
-                    fullTimeout.textContent = `🚫 所有尝试均超时`;
-                    fullTimeout.style.color = '#f00';
-                    fullTimeout.style.fontWeight = 'bold';
-                    logContainer.appendChild(fullTimeout);
-                } else {
-                    const avgDuration = Math.round(
-                        durations.reduce((a, b) => a + b, 0) / durations.length
-                    );
-                    console.log(`平均用时：${avgDuration}ms 超时次数：${timeoutCount}/${maxAttempts}`);
-
-                    if (avgDuration > 5000 || timeoutCount >= 2) {
-                        const warn = document.createElement('div');
-                        warn.textContent = `⚠ 网络速度慢，建议更换其他网络`;
-                        warn.style.color = '#b00';
-                        warn.style.fontWeight = 'bold';
-                        logContainer.appendChild(warn);
-                    }
-                }
-
-                if (isLastAttemptSuccessful) {
-                    console.log(`尝试成功，即将跳转到: ${url}`);
-                    await showCountdownAndRedirect(url);
-                    return;
-                } else {
-                    console.log(`URL ${url} 最后一次尝试失败，继续下一个`);
-                }
-            }
-
-            console.log("所有 URL 的最后一次尝试都失败了");
+                        if (done) return;
+                        done = true;
+                        cleanup();
+                        const duration = Math.round(performance.now() - start);
+                        log(`[${stage}成功] ${url} (${duration}ms)`);
+                        resolve({ url, duration });
+                    })
+                    .catch(fail);
+            });
         }
 
-        // 显示倒计时然后跳转
-        async function showCountdownAndRedirect(targetUrl) {
-            const countdownDiv = document.createElement('div');
-            countdownDiv.className = 'countdown';
-            logContainer.appendChild(countdownDiv);
-
-            let secondsLeft = 0;
-
-            function updateCountdown() {
-                if (secondsLeft > 0) {
-                    countdownDiv.textContent = `正在跳转...（${secondsLeft}秒）`;
-                } else {
-                    countdownDiv.textContent = `正在跳转...`;
-                }
+        async function probeUrl(url, timeoutMs, signal) {
+            const first = await probeOnce(url, timeoutMs, signal, '初检');
+            if (!CONFIG.doubleCheck || first.duration > CONFIG.doubleCheckMaxFirstMs) {
+                return first;
             }
-
-            updateCountdown();
-
-            const intervalId = setInterval(() => {
-                secondsLeft--;
-                updateCountdown();
-                if (secondsLeft < 0) {
-                    clearInterval(intervalId);
-                    window.location.href = targetUrl;
-                }
-            }, 0000);
+            await waitMs(CONFIG.recheckDelayMs, signal);
+            const second = await probeOnce(url, CONFIG.recheckTimeoutMs, signal, '复检');
+            return { url, duration: first.duration + second.duration };
         }
 
-        // 使用 setTimeout 在 3 秒后调用 tryRandomUrl 并显示日志输出区域
-        setTimeout(() => {
-            logContainer.style.display = 'none';
-            tryRandomUrl();
-        }, 0000);
+        function buildFinalUrl(baseUrl) {
+            try {
+                const target = new URL(baseUrl);
+                const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+                if (isHttp && CONFIG.preservePath) {
+                    const path = window.location.pathname;
+                    if (path && path !== '/' && !/^\/index\.html?$/i.test(path)) {
+                        target.pathname = path;
+                    }
+                }
+                if (CONFIG.preserveQuery) {
+                    if (window.location.search) target.search = window.location.search;
+                    if (window.location.hash) target.hash = window.location.hash;
+                }
+                return target.toString();
+            } catch {
+                return baseUrl;
+            }
+        }
+
+        let hasRedirected = false;
+        let activeGroupController = null;
+        let slowTimer = null;
+
+        function redirectTo(url, duration) {
+            if (hasRedirected) return;
+            hasRedirected = true;
+            storage.set(CONFIG.cacheKey, url);
+            clearFailed(url);
+
+            const finalUrl = buildFinalUrl(url);
+            log(`[跳转] 命中可用线路: ${finalUrl} (${duration}ms)`);
+
+            if (CONFIG.dryRun) {
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('status').textContent = `[测试模式] 已命中: ${finalUrl}（${duration}ms）`;
+                return;
+            }
+            window.location.replace(finalUrl);
+        }
+
+        function racePool(urls, hasCached) {
+            return new Promise((resolve, reject) => {
+                if (!urls.length) return reject(new Error('empty'));
+
+                if (activeGroupController) activeGroupController.abort();
+                const groupController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                activeGroupController = groupController;
+                const signal = groupController ? groupController.signal : null;
+
+                const queue = hasCached ? urls.slice(1) : [...urls];
+                const total = urls.length;
+                let finished = 0;
+                let active = 0;
+                let settled = false;
+                let poolStarted = false;
+                let maxConcurrency = CONFIG.initialConcurrency;
+                let cacheTimer = null;
+                let hedgeTimer = null;
+
+                const clearTimers = () => {
+                    clearTimeout(cacheTimer);
+                    clearTimeout(hedgeTimer);
+                };
+
+                const settleWin = (res) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimers();
+                    if (groupController) groupController.abort();
+                    resolve(res);
+                };
+
+                const settleFail = () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimers();
+                    reject(new Error('all failed'));
+                };
+
+                const launch = (url, isCachedNode = false) => {
+                    active++;
+                    probeUrl(url, CONFIG.probeTimeoutMs, signal)
+                        .then(settleWin)
+                        .catch(err => {
+                            active--;
+                            finished++;
+                            if (settled) return;
+
+                            if (err && err.message !== 'aborted') {
+                                markFailed(url);
+                                if (isCachedNode) storage.remove(CONFIG.cacheKey);
+                            }
+                            if (finished >= total) {
+                                settleFail();
+                                return;
+                            }
+                            if (!poolStarted) {
+                                clearTimeout(cacheTimer);
+                                startPool();
+                            } else {
+                                pump();
+                            }
+                        });
+                };
+
+                const pump = () => {
+                    while (!settled && queue.length > 0 && active < maxConcurrency) {
+                        launch(queue.shift());
+                    }
+                };
+
+                const startPool = () => {
+                    if (poolStarted || settled) return;
+                    poolStarted = true;
+                    pump();
+                    if (queue.length > 0) {
+                        hedgeTimer = setTimeout(() => {
+                            if (!settled) {
+                                maxConcurrency = CONFIG.expandedConcurrency;
+                                log(`[扩容] 并发提升至 ${maxConcurrency}`);
+                                pump();
+                            }
+                        }, CONFIG.hedgeDelayMs);
+                    }
+                };
+
+                if (hasCached && CONFIG.cacheHeadStartMs > 0) {
+                    launch(urls[0], true);
+                    cacheTimer = setTimeout(startPool, CONFIG.cacheHeadStartMs);
+                } else {
+                    startPool();
+                }
+            });
+        }
+
+        function showFallback(urls) {
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('status').textContent = navigator.onLine === false
+                ? '当前网络似乎已断开，请检查网络后重试'
+                : '暂未检测到快速响应线路，请点击重试或手动尝试以下入口：';
+
+            const linkList = document.getElementById('linkList');
+            linkList.innerHTML = '';
+            urls.forEach((url, idx) => {
+                const a = document.createElement('a');
+                a.href = buildFinalUrl(url);
+                a.textContent = `备用线路 ${idx + 1}`;
+                linkList.appendChild(a);
+            });
+
+            document.getElementById('fallback').style.display = 'block';
+        }
+
+        async function runCheck() {
+            hasRedirected = false;
+            clearTimeout(slowTimer);
+            document.getElementById('loader').style.display = 'flex';
+            document.getElementById('fallback').style.display = 'none';
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = '正在为您选择最快线路...';
+
+            slowTimer = setTimeout(() => {
+                if (!hasRedirected) {
+                    statusEl.textContent = '正在检测更多可用线路，请稍候...';
+                }
+            }, CONFIG.slowNoticeMs);
+
+            const { urls, hasCached } = buildOrderedUrls();
+            try {
+                const winner = await racePool(urls, hasCached);
+                clearTimeout(slowTimer);
+                redirectTo(winner.url, winner.duration);
+            } catch {
+                clearTimeout(slowTimer);
+                log('[兜底] 所有线路均检测失败', 'error');
+                showFallback(urls);
+            }
+        }
+
+        function isInAppBrowser() {
+            const ua = navigator.userAgent || '';
+            // 仅拦截微信内置 & 手Q内置，不误伤独立版 QQ浏览器 App (MQQBrowser)
+            return /MicroMessenger/i.test(ua) || /\bQQ\/[\d.]+/i.test(ua);
+        }
+
+        function copyCurrentUrl() {
+            const url = window.location.href;
+            const tipEl = document.getElementById('copyTip');
+            const onSuccess = () => { tipEl.textContent = '已复制，请粘贴到系统浏览器打开'; };
+            const onFail = () => { tipEl.textContent = '复制失败，请长按地址栏手动复制'; };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(onSuccess).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+
+            function fallbackCopy() {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = url;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.focus();
+                    ta.select();
+                    document.execCommand('copy') ? onSuccess() : onFail();
+                    document.body.removeChild(ta);
+                } catch {
+                    onFail();
+                }
+            }
+        }
+
+        function showInAppGuide() {
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+            document.title = '请在浏览器中打开';
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('status').style.display = 'none';
+            document.getElementById('fallback').style.display = 'none';
+            document.getElementById('guideDesc').innerHTML = isIOS
+                ? '点击右上角 <strong>···</strong> 菜单<br>选择 <strong>「在默认浏览器打开」</strong> 或 <strong>Safari</strong> 访问'
+                : '点击右上角 <strong>···</strong> 菜单<br>选择 <strong>「在浏览器打开」</strong> 即可正常访问';
+            document.getElementById('inapp-guide').style.display = 'block';
+            document.getElementById('copyBtn').addEventListener('click', copyCurrentUrl);
+        }
+
+        if (isInAppBrowser()) {
+            showInAppGuide();
+        } else {
+            document.getElementById('retryBtn').addEventListener('click', runCheck);
+            window.addEventListener('pageshow', (e) => {
+                if (e.persisted) runCheck();
+            });
+            runCheck();
+        }
     </script>
 </body>
+
 </html>
